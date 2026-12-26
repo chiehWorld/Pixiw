@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Pixiw · Pixiv 作品搜索</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="icon.png">
+  <script defer src="core.js"></script>
+  <script defer src="controls.js"></script>
+  <script defer src="ui.js"></script>
+  <script defer src="preview.js"></script>
+</head>
+<body>
+<div id="app">
+  <header><nav>
+    <button id="brand" aria-label="Pixiw首页"><svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true"><g fill="#2474ff"><path d="M18 19Q-4 18 3 6C9-3 19 2 18 19M21 18Q22-4 34 3C43 9 38 19 21 18M22 21Q44 22 37 34C31 43 21 38 22 21M19 22Q18 44 6 37C-3 31 2 21 19 22"/></g></svg>Pixiw</button>
+    <div class="links"><button id="help"><i data-icon="info"></i>排序说明</button>
+    <a id="account" href="https://www.pixiv.net/" target="_blank" rel="noopener noreferrer"><span>打开 Pixiv</span><i data-icon="external"></i></a></div>
+  </nav></header>
+  <main>
+    <div id="searchBox">
+      <h1>探索 <em>Pixiv</em> 作品</h1>
+      <form id="form">
+        <div id="kinds" role="group" aria-label="作品类型">
+          <button type="button" data-kind="all" aria-pressed="true"><i data-icon="grid"></i>全部</button>
+          <button type="button" data-kind="illustrations" aria-pressed="false"><i data-icon="image"></i>插画</button>
+          <button type="button" data-kind="manga" aria-pressed="false"><i data-icon="panels"></i>漫画</button>
+          <button type="button" data-kind="novels" aria-pressed="false"><i data-icon="book"></i>小说</button>
+        </div>
+        <div class="bar">
+          <i data-icon="search"></i>
+          <input type="search" aria-label="标签，以空格分隔" id="word" placeholder="#overwatch #kiriko" maxlength="200" required autocomplete="off" spellcheck="false">
+          <select aria-label="检索范围" id="match"><option value="s_tag_full">精确匹配</option><option value="s_tag">部分匹配</option><option value="s_tc">标题与说明</option></select>
+          <button class="primary" type="submit">搜索</button>
+        </div>
+        <div class="controls">
+          <div id="sort" role="group" aria-label="排序方式">
+            <button type="button" data-sort="heat" aria-pressed="true"><i data-icon="fire"></i>热度</button>
+            <button type="button" data-sort="likeCount" aria-pressed="false"><i data-icon="heart"></i>点赞数</button>
+            <button type="button" data-sort="bookmarkCount" aria-pressed="false"><i data-icon="save"></i>收藏数</button>
+            <button type="button" data-sort="date" aria-pressed="false"><i data-icon="clock"></i>最新</button>
+          </div>
+          <div class="options">
+          <select id="plan" aria-label="候选范围" title="智能选取会利用列表中已有的热门作品。多页模式扩大候选范围，每批仍受排序容量限制。">
+            <option value="1">智能 · 1 页</option>
+            <option value="3">跨页 · 3 页</option>
+            <option value="5">跨页 · 5 页</option>
+            <option value="0">按页顺序</option>
+          </select>
+          <label class="capacity" title="每次最多加载和计数的作品数，修改后从下一批生效">排序容量
+            <input id="capacity" type="number" min="1" step="1" inputmode="numeric" required aria-label="排序容量" autocomplete="off">
+          </label>
+          <select id="mode" aria-label="作品分级"><option value="safe">全年龄</option><option value="r18">仅 R-18</option><option value="all">全部可见</option></select>
+          <button id="filter" type="button" aria-haspopup="dialog"><i data-icon="filter"></i>搜索条件<span></span></button></div>
+        </div>
+        <div id="applied" hidden></div>
+        <p id="adult" hidden>仅显示账号可见的 R-18 作品，不含 R-18G。请先<a href="https://www.pixiv.net/" target="_blank" rel="noopener noreferrer">登录 Pixiv</a> 并确认<a href="https://www.pixiv.net/settings/viewing" target="_blank" rel="noopener noreferrer">浏览设置</a>。</p>
+        <p id="validation" role="alert" hidden></p>
+      </form>
+      <div class="favorites">
+        <div class="favoriteRow"><b><i data-icon="star"></i>收藏标签</b><div id="saved"></div>
+          <button id="addTag" type="button" aria-expanded="false">＋ 添加标签</button>
+        </div>
+        <form id="favoriteForm" hidden>
+          <input id="favoriteInput" aria-label="添加收藏标签" placeholder="输入标签，多个标签用空格分隔" maxlength="200" autocomplete="off" required>
+          <button class="primary" type="submit">收藏</button><button type="button" id="cancelTag">取消</button>
+        </form>
+        <small id="favoriteNote" role="status"></small>
+      </div>
+    </div>
+    <section id="explore">
+      <div class="heading"><h2><i data-icon="compass"></i>发现标签</h2><span>点击标签开始搜索</span></div>
+      <div class="grid" id="tags"></div>
+    </section>
+    <section id="results" hidden>
+      <div class="heading"><h2 id="title"></h2><button id="back"><i data-icon="back"></i>发现标签</button></div>
+      <div id="progress"><span id="status" role="status"></span><button id="stop">停止</button><button id="retry">补齐计数</button><button id="expandAuthors" hidden>展开同作者作品</button></div>
+      <div id="meter" hidden><div></div></div>
+      <div id="notice" role="alert" hidden></div>
+      <div class="grid" id="works"></div>
+      <button class="primary" id="more">加载下一批</button>
+    </section>
+    <footer>仅对已加载的作品排序 · <span id="source"></span></footer>
+  </main>
+  <dialog id="conditions" aria-labelledby="conditionTitle">
+    <form id="filters">
+      <div class="sheetHead"><h2 id="conditionTitle">搜索条件</h2><button type="button" id="cancelFilters" aria-label="关闭搜索条件">×</button></div>
+      <div class="fields">
+        <label>检索范围<select id="scope"></select></label>
+        <label>作品类型<select id="type"><option value="all">全部作品</option><option value="illustrations">插画与动图</option><option value="illust">仅插画</option><option value="ugoira">仅动图</option><option value="manga">漫画</option><option value="novels">小说</option></select></label>
+        <label>年龄限制<select id="rating"></select></label>
+        <label>AI 生成作品<select id="ai"><option value="">按账号设置显示</option><option value="hide">隐藏</option></select></label>
+        <label>投稿时间<select id="period"><option value="">不限</option><option value="1">今天</option><option value="7">最近 7 天</option><option value="30">最近 30 天</option><option value="365">最近 365 天</option><option value="custom">自定义日期</option></select></label>
+        <label id="languageBox">作品语言<select id="language">
+          <option value="">所有语言</option><option value="zh-cn">简体中文</option><option value="zh-tw">繁体中文</option><option value="ja">日语</option><option value="en">英语</option><option value="ko">韩语</option><option value="fr">法语</option><option value="de">德语</option><option value="es">西班牙语</option><option value="it">意大利语</option><option value="pt">葡萄牙语</option><option value="ru">俄语</option><option value="th">泰语</option><option value="id">印尼语</option><option value="vi">越南语</option>
+        </select></label>
+        <fieldset id="dateBox" class="wide" hidden><legend>自定义日期</legend><input type="date" id="from" aria-label="开始日期"><span>至</span><input type="date" id="to" aria-label="结束日期"></fieldset>
+        <fieldset class="wide"><legend>收藏数 <small>在已加载作品中筛选</small></legend>
+          <input type="number" id="minSaves" min="0" placeholder="最少" aria-label="最少收藏数"><span>至</span><input type="number" id="maxSaves" min="0" placeholder="最多" aria-label="最多收藏数">
+        </fieldset>
+        <fieldset id="textBox" class="wide" hidden><legend>小说字数 <small>按返回的字数筛选</small></legend>
+          <input type="number" id="minText" min="0" placeholder="最少字数" aria-label="最少字数"><span>至</span><input type="number" id="maxText" min="0" placeholder="最多字数" aria-label="最多字数">
+        </fieldset>
+        <div id="imageOptions" class="wide">
+          <label>分辨率<select id="resolution"><option value="">全部分辨率</option><option value="small">小 · 至多 1000 × 1000</option><option value="medium">中 · 1001 至 3000 像素</option><option value="large">大 · 至少 3000 × 3000</option><option value="custom">自定义尺寸</option></select></label>
+          <label>横纵比<select id="ratio"><option value="">所有横纵比</option><option value="0.5">横向</option><option value="-0.5">纵向</option><option value="0">正方形</option></select></label>
+          <fieldset id="widthBox" class="wide" hidden><legend>宽度（像素）</legend><input type="number" id="minWidth" min="1" placeholder="最小宽度" aria-label="最小宽度"><span>至</span><input type="number" id="maxWidth" min="1" placeholder="最大宽度" aria-label="最大宽度"></fieldset>
+          <fieldset id="heightBox" class="wide" hidden><legend>高度（像素）</legend><input type="number" id="minHeight" min="1" placeholder="最小高度" aria-label="最小高度"><span>至</span><input type="number" id="maxHeight" min="1" placeholder="最大高度" aria-label="最大高度"></fieldset>
+          <label class="wide">绘图工具<input id="tool" maxlength="70" list="tools" placeholder="不限，可选择或输入工具名" autocomplete="off"></label>
+          <datalist id="tools"><option value="CLIP STUDIO PAINT"></option><option value="Photoshop"></option><option value="SAI"></option><option value="Illustrator"></option><option value="Procreate"></option><option value="ComicStudio"></option><option value="Painter"></option><option value="Metasequoia"></option><option value="鉛筆"></option><option value="シャープペンシル"></option></datalist>
+        </div>
+        <small id="typeNote" class="wide">指定语言时搜索漫画和小说，指定图片条件时仅搜索图像作品。</small>
+        <label class="wide bundle"><input type="checkbox" id="bundle">整合显示同作者作品</label>
+        <div id="filterError" class="wide" role="alert" hidden></div>
+      </div>
+      <div class="sheetFoot"><button type="button" id="reset">清空搜索条件</button><button id="applyFilters" class="primary">应用</button></div>
+    </form>
+  </dialog>
+  <dialog id="about">
+    <h2>排序说明</h2>
+    <p><b>候选范围</b>默认每类读取 1 页。智能选取会参考搜索结果自带的近期和长期热门作品，以及列表已有的收藏数。跨页模式每轮最多读取每类 3 页或 5 页。选「按页顺序」可只看原始列表。</p>
+    <p><b>排序容量</b>默认每批最多 78 件。设为 10 时，从候选中选出至多 10 件参与排序。「加载下一批」继续加入剩余作品，合并排名。修改容量从下一批生效。排名只覆盖已加载的作品。</p>
+    <p>只获取当前排序和筛选所需的计数。「补齐计数」可手动读取其余数据，同样受容量限制。</p>
+    <p><b>热度</b>是本工具的估算分。点赞和收藏分别取自然对数 ln(1 + 数量)，收藏加权 1.5 倍，合计后除以投稿天数的平方根。前 7 天按 7 天计算。</p>
+    <p><b>点赞数、收藏数</b>分别按 Pixiv 公开计数从高到低排列。缺少数据的作品排在末尾，显示为「—」。计数可在当前页面复用 5 分钟。</p>
+    <p>Pixiw 是独立工具，与 Pixiv 无隶属关系。首页为标签示意插画。</p>
+    <button id="close" class="primary">知道了</button>
+  </dialog>
+</div>
+</body>
+</html>

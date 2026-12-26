@@ -1,0 +1,38 @@
+name: Publish Pixiw v1.0
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    if: github.repository == 'chiehWorld/Pixiw' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event.created && github.run_number == 1))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Build and test
+        run: |
+          node build.mjs
+          git diff --exit-code -- Pixiw.user.js extension/
+          grep -Eq '^// @version +1\.0\.0$' Pixiw.user.js
+          node -e "require('node:assert/strict').equal(require('./extension/manifest.json').version, '1.0.0')"
+          node --test tests/core.test.cjs tests/speed.test.cjs tests/coverage.test.cjs
+          zip -q Pixiw-Tampermonkey.zip Pixiw.user.js
+          (cd extension && zip -q ../Pixiw-Extension.zip action.js icon.png manifest.json search.js tags.png)
+      - name: Publish and verify v1.0
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.0 Pixiw.user.js Pixiw-Tampermonkey.zip Pixiw-Extension.zip \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Pixiw v1.0" --notes-file RELEASE.md
+          gh release view v1.0 --repo "$GITHUB_REPOSITORY" --json assets,isDraft,isPrerelease,tagName \
+            | jq -e '.tagName == "v1.0" and (.isDraft or .isPrerelease | not) and
+              ([.assets[] | select(.size > 0) | .name] | sort) == ["Pixiw-Extension.zip","Pixiw-Tampermonkey.zip","Pixiw.user.js"]'

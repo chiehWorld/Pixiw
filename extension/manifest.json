@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "Pixiw · Pixiv 标签搜索",
+  "description": "使用当前 Pixiv 网页会话搜索标签，按热度、点赞数或收藏数在本地排序。",
+  "version": "1.0.0",
+  "permissions": ["storage"],
+  "icons": {"128": "icon.png"},
+  "action": {"default_title": "打开 Pixiw", "default_icon": "icon.png"},
+  "background": {"service_worker": "action.js"},
+  "content_scripts": [{
+    "matches": ["https://www.pixiv.net/*"],
+    "js": ["search.js"],
+    "run_at": "document_end"
+  }],
+  "web_accessible_resources": [{
+    "resources": ["tags.png"],
+    "matches": ["https://www.pixiv.net/*"]
+  }]
+}

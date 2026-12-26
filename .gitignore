@@ -1,0 +1,6 @@
+/Pixiw-Tampermonkey/
+/Pixiw-*.zip
+/node_modules/
+*.log
+.DS_Store
+Thumbs.db
